@@ -3,7 +3,8 @@
 // 视频信息
 import {onMounted, reactive, ref} from "vue";
 import {NCollapse, NCollapseItem, NPagination} from "naive-ui";
-import request from "../utils/request.ts";
+import request, {servicehFullUrl} from "../utils/request.ts";
+import router from "../router";
 
 // 网站信息
 interface VideoSite {
@@ -15,6 +16,7 @@ interface VideoList {
   link: string
   title: string
   imgurl: string
+  imgtype: string
 }
 
 const leftWidth = ref('200px')
@@ -65,10 +67,23 @@ function setimg(site: string, classify: string, page: number) {
     const data = response.data.data;
     if (Array.isArray(data)) {
       data.forEach((item) => {
+
+        if (item.imgtype == "base64") {
+          servicehFullUrl.get(item.imgurl).then(function (response) {
+            videoList.push({
+              link: item.link,
+              title: item.title,
+              imgurl: response.data,
+              imgtype: "base64"
+            });
+          })
+          return
+        }
         videoList.push({
           link: item.link,
           title: item.title,
-          imgurl: item.imgurl
+          imgurl: item.imgurl,
+          imgtype: item.imgtepy
         });
       });
     }
@@ -87,8 +102,11 @@ function uppage(page: number) {
   setimg(currentsite.value, currentclassify.value, page)
 }
 
-</script>
+const goToPlayPage = (link: string, site: string) => {
+  router.push({path: '/video', query: {link: link, site: site}})
+}
 
+</script>
 <template>
 
   <aside class="layout-sidebar" :style="{ width: leftWidth }">
@@ -107,7 +125,8 @@ function uppage(page: number) {
   <main class="layout-content">
     <div class="videolist-div">
       <div class="video-grid">
-        <div class="video-item" v-for="item in videoList" :key="item.title">
+        <div class="video-item" @click="goToPlayPage(item.link,currentsite)" v-for="item in videoList"
+             :key="item.title">
           <div class="image-container">
             <img :src="item.imgurl" :alt="item.title" class="video-image"/>
           </div>
